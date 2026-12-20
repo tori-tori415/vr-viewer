@@ -8,6 +8,13 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png" type="image/png">
 <title>My 3D Character Gallery</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
 <style>
 :root{--bg:#101421;--panel:#1b2234;--panel2:#242d43;--line:#34405a;--txt:#f3f5fb;--muted:#aeb8cc;--accent:#8da9ff;--good:#73d6b1;--warn:#f3c879}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -34,7 +41,7 @@ input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px solid var
 .slot strong{display:block;font-size:13px;margin-bottom:7px}
 .preview{height:70px;display:flex;align-items:center;justify-content:center;background:#202a3d;border-radius:8px;overflow:hidden;color:var(--muted);font-size:12px}
 .preview img{width:100%;height:100%;object-fit:contain}
-.slot input{display:none}
+.slot input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .slot label{display:block;cursor:pointer}
 .note{font-size:12px;line-height:1.6;color:var(--muted)}
 .status{font-size:12px;padding:9px 11px;border-radius:10px;background:#142b2a;color:#a9f0d8;line-height:1.5}
@@ -104,6 +111,8 @@ footer{text-align:center;color:#8490a8;font-size:11px;padding:8px 20px 28px}
 </main>
 <footer>試作版 0.1 · データはこの端末のブラウザ内に保存されます。ブラウザのデータ消去・アプリ削除時は消える場合があります。</footer>
 <script type="module">
+window.addEventListener('error',e=>console.error('アプリ初期化エラー:',e.message));
+window.addEventListener('unhandledrejection',e=>console.error('アプリ処理エラー:',e.reason));
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
@@ -136,7 +145,7 @@ function all(){return new Promise((res,rej)=>{const r=db.transaction(STORE).obje
 function put(v){return new Promise((res,rej)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).put(v);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
 function del(id){return new Promise((res,rej)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
 const files=[0,1,2,3].map(i=>document.querySelector('#f'+i));
-files.forEach((el,i)=>el.onchange=()=>{const f=el.files[0],p=document.querySelector('#p'+i);p.innerHTML='';if(f){const im=document.createElement('img');im.src=URL.createObjectURL(f);p.append(im)}});
+files.forEach((el,i)=>el.addEventListener('change',()=>{const f=el.files && el.files[0],p=document.querySelector('#p'+i);p.replaceChildren();if(f){const im=document.createElement('img');im.alt='選択した画像';im.src=URL.createObjectURL(f);p.append(im);}}));
 function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
 function dataBlob(data){const [head,b64]=data.split(',');const mime=head.match(/:(.*?);/)[1];const bin=atob(b64),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new Blob([arr],{type:mime})}
 document.querySelector('#saveRef').onclick=async()=>{
