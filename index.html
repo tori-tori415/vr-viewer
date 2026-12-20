@@ -1,1 +1,287 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>3Dモデル 360°ビューア</title>
+  <script type="module" src="https://cdnjs.cloudflare.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: #0f1117;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid #222736;
+      background: #141824;
+      z-index: 5;
+    }
+    header h1 { font-size: 15px; margin: 0; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.secondary { background: #262c3d; }
+    button.active { background: #1d4ed8; outline: 1px solid #60a5fa; }
+    .viewer-wrap {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #232b42, #0b0d13 78%);
+    }
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+    }
+    .empty-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+      line-height: 1.7;
+      padding: 20px;
+      pointer-events: none;
+    }
+    .hint {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 17, 23, 0.72);
+      border: 1px solid #2c354d;
+      color: #cbd5e1;
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .bottom-bar {
+      background: #141824;
+      border-top: 1px solid #222736;
+      padding: 10px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .model-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .model-chip {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: #22283a;
+      border: 1px solid transparent;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .model-chip.active { border-color: #60a5fa; background: #1d3557; }
+    .del-btn {
+      background: transparent;
+      padding: 0 2px;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+    #fileInput { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>3D 360°ビューア</h1>
+    <div style="display:flex;gap:6px;">
+      <button id="addBtn">+ GLB / VRM読込</button>
+    </div>
+    <input type="file" id="fileInput" accept=".glb,.gltf,.vrm" />
+  </header>
+
+  <main class="viewer-wrap">
+    <model-viewer
+      id="mv"
+      camera-controls
+      touch-action="none"
+      shadow-intensity="1"
+      exposure="1"
+      camera-orbit="0deg 75deg auto"
+      min-camera-orbit="auto 0deg auto"
+      max-camera-orbit="auto 180deg auto"
+      alt="3Dモデル">
+    </model-viewer>
+    <div class="hint">1本指：360°回転 ／ 2本指：拡大・移動</div>
+    <div class="empty-msg" id="emptyMsg">
+      右上の「+ GLB / VRM読込」から<br />
+      3Dモデルファイルを選んでください。<br />
+      <span style="font-size:11px;color:#64748b;margin-top:6px;">
+        頭の上から下まで指1本で自由に回せます
+      </span>
+    </div>
+  </main>
+
+  <section class="bottom-bar">
+    <div class="controls">
+      <button class="secondary" id="rotateBtn">自動回転</button>
+      <button class="secondary" id="resetBtn">正面に戻す</button>
+      <button class="secondary" id="topBtn">上から見る</button>
+    </div>
+    <div class="model-list" id="modelList"></div>
+  </section>
+
+  <script>
+    const DB_NAME = "viewer3d_db_v1";
+    const STORE = "models3d";
+    const mv = document.getElementById("mv");
+    const emptyMsg = document.getElementById("emptyMsg");
+    const modelList = document.getElementById("modelList");
+    const fileInput = document.getElementById("fileInput");
+    const rotateBtn = document.getElementById("rotateBtn");
+
+    let db = null;
+    let models = [];
+    let currentId = null;
+    let currentUrl = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: "id" });
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadList() {
+      const tx = db.transaction(STORE, "readonly");
+      models = await new Promise((res) => {
+        const q = tx.objectStore(STORE).getAll();
+        q.onsuccess = () => res(q.result || []);
+      });
+      if (!currentId && models.length) currentId = models[0].id;
+      render();
+    }
+
+    function showModel(item) {
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      if (!item) {
+        mv.removeAttribute("src");
+        emptyMsg.style.display = "flex";
+        return;
+      }
+      const blob = new Blob([item.data], { type: "model/gltf-binary" });
+      currentUrl = URL.createObjectURL(blob);
+      mv.src = currentUrl;
+      emptyMsg.style.display = "none";
+    }
+
+    function render() {
+      modelList.innerHTML = "";
+      models.forEach((m) => {
+        const chip = document.createElement("div");
+        chip.className = "model-chip" + (m.id === currentId ? " active" : "");
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = m.name;
+        nameSpan.onclick = () => {
+          currentId = m.id;
+          render();
+        };
+        const del = document.createElement("button");
+        del.className = "del-btn";
+        del.textContent = "×";
+        del.onclick = async (e) => {
+          e.stopPropagation();
+          const tx = db.transaction(STORE, "readwrite");
+          tx.objectStore(STORE).delete(m.id);
+          await new Promise((r) => (tx.oncomplete = r));
+          if (currentId === m.id) currentId = null;
+          await loadList();
+        };
+        chip.appendChild(nameSpan);
+        chip.appendChild(del);
+        modelList.appendChild(chip);
+      });
+      const current = models.find((m) => m.id === currentId);
+      showModel(current);
+    }
+
+    document.getElementById("addBtn").onclick = () => fileInput.click();
+
+    fileInput.onchange = async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const buffer = await file.arrayBuffer();
+      const item = {
+        id: String(Date.now()),
+        name: file.name.replace(/\.(glb|gltf|vrm)$/i, ""),
+        data: buffer,
+      };
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).put(item);
+      await new Promise((r) => (tx.oncomplete = r));
+      currentId = item.id;
+      fileInput.value = "";
+      await loadList();
+    };
+
+    rotateBtn.onclick = () => {
+      if (mv.hasAttribute("auto-rotate")) {
+        mv.removeAttribute("auto-rotate");
+        rotateBtn.classList.remove("active");
+      } else {
+        mv.setAttribute("auto-rotate", "");
+        rotateBtn.classList.add("active");
+      }
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      mv.cameraOrbit = "0deg 75deg auto";
+      mv.cameraTarget = "auto auto auto";
+      mv.jumpCameraToGoal();
+    };
+
+    document.getElementById("topBtn").onclick = () => {
+      mv.cameraOrbit = "0deg 5deg auto";
+      mv.jumpCameraToGoal();
+    };
+
+    (async () => {
+      db = await openDB();
+      await loadList();
+    })();
+  </script>
+</body>
+</html>
