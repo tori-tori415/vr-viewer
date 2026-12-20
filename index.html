@@ -1,287 +1,176 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f1117" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>3Dモデル 360°ビューア</title>
-  <script type="module" src="https://cdnjs.cloudflare.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
-  <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      background: #0f1117;
-      color: #f1f5f9;
-      font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      overflow: hidden;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 14px;
-      border-bottom: 1px solid #222736;
-      background: #141824;
-      z-index: 5;
-    }
-    header h1 { font-size: 15px; margin: 0; }
-    button {
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    button.secondary { background: #262c3d; }
-    button.active { background: #1d4ed8; outline: 1px solid #60a5fa; }
-    .viewer-wrap {
-      flex: 1;
-      position: relative;
-      background: radial-gradient(circle at 50% 45%, #232b42, #0b0d13 78%);
-    }
-    model-viewer {
-      width: 100%;
-      height: 100%;
-      --poster-color: transparent;
-    }
-    .empty-msg {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      color: #94a3b8;
-      font-size: 13px;
-      line-height: 1.7;
-      padding: 20px;
-      pointer-events: none;
-    }
-    .hint {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 17, 23, 0.72);
-      border: 1px solid #2c354d;
-      color: #cbd5e1;
-      font-size: 11px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    .bottom-bar {
-      background: #141824;
-      border-top: 1px solid #222736;
-      padding: 10px 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .controls {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-    .model-list {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-    .model-chip {
-      padding: 7px 12px;
-      border-radius: 10px;
-      background: #22283a;
-      border: 1px solid transparent;
-      font-size: 12px;
-      white-space: nowrap;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .model-chip.active { border-color: #60a5fa; background: #1d3557; }
-    .del-btn {
-      background: transparent;
-      padding: 0 2px;
-      color: #94a3b8;
-      font-size: 14px;
-    }
-    #fileInput { display: none; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171b2b">
+<meta name="description" content="四方向画像と3Dモデルを管理する個人用キャラクター図鑑">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<title>My 3D Character Gallery</title>
+<style>
+:root{--bg:#101421;--panel:#1b2234;--panel2:#242d43;--line:#34405a;--txt:#f3f5fb;--muted:#aeb8cc;--accent:#8da9ff;--good:#73d6b1;--warn:#f3c879}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+header{padding:16px 16px 12px;background:#171b2b;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0 0 4px}header p{margin:0;color:var(--muted);font-size:12px}
+main{max-width:900px;margin:auto;padding:14px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.panel h2{font-size:15px;margin:0 0 12px}
+#viewerWrap{position:relative;background:radial-gradient(ellipse at 50% 38%,#39445c,#171d2c 72%);border-radius:13px;overflow:hidden;min-height:340px}
+#view{width:100%;height:390px;display:block;touch-action:none}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;color:#d5dced;pointer-events:none}
+#empty .symbol{font-size:52px;opacity:.65}
+#modelName{font-weight:700;margin:10px 0 2px}
+.sub{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.filebtn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:11px;padding:10px 13px;font-size:13px;font-weight:600;cursor:pointer}
+button.primary{background:#536db5;border-color:#7189d0}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:active{transform:scale(.98)}
+.small{font-size:11px;padding:8px 10px}
+input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#111827;color:white;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.slot{border:1px dashed #53617c;border-radius:12px;padding:10px;min-height:112px;background:#151c2c}
+.slot strong{display:block;font-size:13px;margin-bottom:7px}
+.preview{height:70px;display:flex;align-items:center;justify-content:center;background:#202a3d;border-radius:8px;overflow:hidden;color:var(--muted);font-size:12px}
+.preview img{width:100%;height:100%;object-fit:contain}
+.slot input{display:none}
+.slot label{display:block;cursor:pointer}
+.note{font-size:12px;line-height:1.6;color:var(--muted)}
+.status{font-size:12px;padding:9px 11px;border-radius:10px;background:#142b2a;color:#a9f0d8;line-height:1.5}
+.warn{background:#30291d;color:#f6d99e}
+#gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{background:#151c2c;border:1px solid var(--line);border-radius:11px;padding:8px;min-width:0}
+.tile button{width:100%;padding:0;border:0;background:transparent;text-align:left}
+.thumb{height:78px;border-radius:7px;background:#283249;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#b7c3d8}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.tile .nm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:6px}
+.tile .del{font-size:10px;color:#ffb6b6;padding:5px 0 0}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+footer{text-align:center;color:#8490a8;font-size:11px;padding:8px 20px 28px}
+@media(min-width:700px){main{grid-template-columns:1.2fr .8fr;align-items:start} .viewerPanel{grid-row:span 2}#view{height:520px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
-  <header>
-    <h1>3D 360°ビューア</h1>
-    <div style="display:flex;gap:6px;">
-      <button id="addBtn">+ GLB / VRM読込</button>
-    </div>
-    <input type="file" id="fileInput" accept=".glb,.gltf,.vrm" />
-  </header>
+<header><h1>My 3D Character Gallery</h1><p>自分専用・3Dキャラクター図鑑（試作版）</p></header>
+<main>
+<section class="panel viewerPanel">
+<h2>3Dビューアー</h2>
+<div id="viewerWrap">
+<canvas id="view"></canvas>
+<div id="empty"><div><div class="symbol">◇</div><b>3Dモデルを読み込んでください</b><div class="sub">GLB / glTF形式に対応</div></div></div>
+</div>
+<div id="modelName">モデル未選択</div><div class="sub" id="modelInfo">指でドラッグ：回転　／　2本指：拡大・縮小</div>
+<hr>
+<div class="row">
+<button class="small" id="front">正面</button><button class="small" id="side">側面</button><button class="small" id="back">背面</button><button class="small" id="home">視点リセット</button>
+</div>
+<p class="note">画面を1本指でドラッグすると左右・上下に回転します。ピンチ操作で拡大縮小できます。上や下からの視点も自由に確認できます。</p>
+</section>
 
-  <main class="viewer-wrap">
-    <model-viewer
-      id="mv"
-      camera-controls
-      touch-action="none"
-      shadow-intensity="1"
-      exposure="1"
-      camera-orbit="0deg 75deg auto"
-      min-camera-orbit="auto 0deg auto"
-      max-camera-orbit="auto 180deg auto"
-      alt="3Dモデル">
-    </model-viewer>
-    <div class="hint">1本指：360°回転 ／ 2本指：拡大・移動</div>
-    <div class="empty-msg" id="emptyMsg">
-      右上の「+ GLB / VRM読込」から<br />
-      3Dモデルファイルを選んでください。<br />
-      <span style="font-size:11px;color:#64748b;margin-top:6px;">
-        頭の上から下まで指1本で自由に回せます
-      </span>
-    </div>
-  </main>
+<section class="panel">
+<h2>① 四方向の立ち姿画像</h2>
+<label>キャラクター名</label><input id="charName" type="text" placeholder="例：キャラクター001" maxlength="50">
+<div class="grid" style="margin-top:10px">
+<div class="slot"><label for="f0"><strong>正面</strong><div class="preview" id="p0">画像を選択</div></label><input id="f0" type="file" accept="image/*"></div>
+<div class="slot"><label for="f1"><strong>右側面</strong><div class="preview" id="p1">画像を選択</div></label><input id="f1" type="file" accept="image/*"></div>
+<div class="slot"><label for="f2"><strong>背面</strong><div class="preview" id="p2">画像を選択</div></label><input id="f2" type="file" accept="image/*"></div>
+<div class="slot"><label for="f3"><strong>左側面</strong><div class="preview" id="p3">画像を選択</div></label><input id="f3" type="file" accept="image/*"></div>
+</div>
+<div class="row" style="margin-top:12px"><button class="primary" id="saveRef">画像セットを端末に保存</button><button id="clearImgs">画像選択をクリア</button></div>
+<p class="note">画像はこのブラウザの端末内データベースに保存します。四方向の画像は、同じポーズ・縮尺・衣装で揃えると生成品質が上がりやすくなります。</p>
+</section>
 
-  <section class="bottom-bar">
-    <div class="controls">
-      <button class="secondary" id="rotateBtn">自動回転</button>
-      <button class="secondary" id="resetBtn">正面に戻す</button>
-      <button class="secondary" id="topBtn">上から見る</button>
-    </div>
-    <div class="model-list" id="modelList"></div>
-  </section>
+<section class="panel">
+<h2>② 3Dモデルを登録</h2>
+<label class="filebtn" for="glbFile" style="display:inline-block">＋ GLBモデルを読み込む</label>
+<input id="glbFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" style="display:none">
+<p class="note">AIで生成した3Dモデル（.glb）を読み込むと、ビューアーで自由に回転できます。モデルも端末内に保存できます。</p>
+<div class="row" style="margin:10px 0">
+<a class="filebtn" href="https://three.ws/forge" target="_blank" rel="noopener" style="text-decoration:none">四方向画像でAI 3D生成を開く ↗</a>
+</div>
+<div class="status warn" id="genStatus">四方向画像からの自動3D生成：生成エンジン未接続です。画像登録機能と3D表示機能は利用できます。次の開発段階で生成サービスとの接続を追加します。</div>
+<div class="row" style="margin-top:10px">
+<button id="exportImages">四方向画像をまとめて書き出す</button>
+<button id="exportModels">保存データを書き出す</button>
+</div>
+</section>
 
-  <script>
-    const DB_NAME = "viewer3d_db_v1";
-    const STORE = "models3d";
-    const mv = document.getElementById("mv");
-    const emptyMsg = document.getElementById("emptyMsg");
-    const modelList = document.getElementById("modelList");
-    const fileInput = document.getElementById("fileInput");
-    const rotateBtn = document.getElementById("rotateBtn");
-
-    let db = null;
-    let models = [];
-    let currentId = null;
-    let currentUrl = null;
-
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: "id" });
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function loadList() {
-      const tx = db.transaction(STORE, "readonly");
-      models = await new Promise((res) => {
-        const q = tx.objectStore(STORE).getAll();
-        q.onsuccess = () => res(q.result || []);
-      });
-      if (!currentId && models.length) currentId = models[0].id;
-      render();
-    }
-
-    function showModel(item) {
-      if (currentUrl) URL.revokeObjectURL(currentUrl);
-      if (!item) {
-        mv.removeAttribute("src");
-        emptyMsg.style.display = "flex";
-        return;
-      }
-      const blob = new Blob([item.data], { type: "model/gltf-binary" });
-      currentUrl = URL.createObjectURL(blob);
-      mv.src = currentUrl;
-      emptyMsg.style.display = "none";
-    }
-
-    function render() {
-      modelList.innerHTML = "";
-      models.forEach((m) => {
-        const chip = document.createElement("div");
-        chip.className = "model-chip" + (m.id === currentId ? " active" : "");
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = m.name;
-        nameSpan.onclick = () => {
-          currentId = m.id;
-          render();
-        };
-        const del = document.createElement("button");
-        del.className = "del-btn";
-        del.textContent = "×";
-        del.onclick = async (e) => {
-          e.stopPropagation();
-          const tx = db.transaction(STORE, "readwrite");
-          tx.objectStore(STORE).delete(m.id);
-          await new Promise((r) => (tx.oncomplete = r));
-          if (currentId === m.id) currentId = null;
-          await loadList();
-        };
-        chip.appendChild(nameSpan);
-        chip.appendChild(del);
-        modelList.appendChild(chip);
-      });
-      const current = models.find((m) => m.id === currentId);
-      showModel(current);
-    }
-
-    document.getElementById("addBtn").onclick = () => fileInput.click();
-
-    fileInput.onchange = async () => {
-      const file = fileInput.files[0];
-      if (!file) return;
-      const buffer = await file.arrayBuffer();
-      const item = {
-        id: String(Date.now()),
-        name: file.name.replace(/\.(glb|gltf|vrm)$/i, ""),
-        data: buffer,
-      };
-      const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put(item);
-      await new Promise((r) => (tx.oncomplete = r));
-      currentId = item.id;
-      fileInput.value = "";
-      await loadList();
-    };
-
-    rotateBtn.onclick = () => {
-      if (mv.hasAttribute("auto-rotate")) {
-        mv.removeAttribute("auto-rotate");
-        rotateBtn.classList.remove("active");
-      } else {
-        mv.setAttribute("auto-rotate", "");
-        rotateBtn.classList.add("active");
-      }
-    };
-
-    document.getElementById("resetBtn").onclick = () => {
-      mv.cameraOrbit = "0deg 75deg auto";
-      mv.cameraTarget = "auto auto auto";
-      mv.jumpCameraToGoal();
-    };
-
-    document.getElementById("topBtn").onclick = () => {
-      mv.cameraOrbit = "0deg 5deg auto";
-      mv.jumpCameraToGoal();
-    };
-
-    (async () => {
-      db = await openDB();
-      await loadList();
-    })();
-  </script>
-</body>
-</html>
+<section class="panel">
+<h2>③ 登録済みキャラクター</h2>
+<div id="gallery"><div class="sub">まだ登録されていません。</div></div>
+<p class="note">キャラクターをタップすると3Dモデルを切り替えます。保存内容はこのブラウザ内に保持されます。</p>
+</section>
+</main>
+<footer>試作版 0.1 · データはこの端末のブラウザ内に保存されます。ブラウザのデータ消去・アプリ削除時は消える場合があります。</footer>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+const canvas=document.querySelector('#view'), wrap=document.querySelector('#viewerWrap');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(); const camera=new THREE.PerspectiveCamera(35,1,.01,100); camera.position.set(0,1.3,4);
+scene.add(new THREE.HemisphereLight(0xffffff,0x66708c,2));
+const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(3,5,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9eb6ff,1.2);fill.position.set(-4,2,-3);scene.add(fill);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=.6;controls.maxDistance=10;controls.maxPolarAngle=Math.PI;controls.minPolarAngle=0;
+const grid=new THREE.GridHelper(4,20,0x596782,0x34405a);grid.position.y=0;scene.add(grid);
+let current=null, currentUrl=null;
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(wrap);resize();
+function frame(){requestAnimationFrame(frame);controls.update();renderer.render(scene,camera)}frame();
+function clearModel(){if(current){scene.remove(current);current=null}if(currentUrl){URL.revokeObjectURL(currentUrl);currentUrl=null}}
+function showModel(blob,name){clearModel();currentUrl=URL.createObjectURL(blob);new GLTFLoader().load(currentUrl,g=>{
+ current=g.scene;scene.add(current);const box=new THREE.Box3().setFromObject(current),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ current.position.x-=center.x;current.position.z-=center.z;current.position.y-=box.min.y;
+ const max=Math.max(size.x,size.y,size.z)||1;const dist=max*2.8;camera.position.set(0,Math.max(size.y*.65,.5),dist);controls.target.set(0,size.y*.48,0);controls.update();
+ document.querySelector('#empty').style.display='none';document.querySelector('#modelName').textContent=name;document.querySelector('#modelInfo').textContent=`3Dモデル表示中 · 高さ ${size.y.toFixed(2)}（モデル単位）`;
+ },undefined,e=>alert('モデルを読み込めませんでした。GLB形式を確認してください。'))}
+function setView(a){if(a==='front')camera.position.set(0,1.2,4);if(a==='side')camera.position.set(4,1.2,0);if(a==='back')camera.position.set(0,1.2,-4);controls.target.set(0,1,0);controls.update()}
+document.querySelector('#front').onclick=()=>setView('front');document.querySelector('#side').onclick=()=>setView('side');document.querySelector('#back').onclick=()=>setView('back');
+document.querySelector('#home').onclick=()=>{camera.position.set(0,1.3,4);controls.target.set(0,1,0);controls.update()};
+const DB='my3dcharacter-v01',STORE='characters';let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function all(){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function put(v){return new Promise((res,rej)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).put(v);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function del(id){return new Promise((res,rej)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+const files=[0,1,2,3].map(i=>document.querySelector('#f'+i));
+files.forEach((el,i)=>el.onchange=()=>{const f=el.files[0],p=document.querySelector('#p'+i);p.innerHTML='';if(f){const im=document.createElement('img');im.src=URL.createObjectURL(f);p.append(im)}});
+function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+function dataBlob(data){const [head,b64]=data.split(',');const mime=head.match(/:(.*?);/)[1];const bin=atob(b64),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new Blob([arr],{type:mime})}
+document.querySelector('#saveRef').onclick=async()=>{
+ const chosen=files.map(x=>x.files[0]);if(chosen.every(x=>!x)){alert('画像を1枚以上選択してください');return}
+ const images=[];for(let i=0;i<4;i++)images.push(chosen[i]?await readFile(chosen[i]):null);
+ const id='c'+Date.now(),name=document.querySelector('#charName').value.trim()||'キャラクター '+(await all()).length+1;
+ await put({id,name,images,model:null,created:Date.now()});await renderGallery();alert('四方向画像セットを端末に保存しました。')
+};
+document.querySelector('#glbFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;const id='c'+Date.now(),name=document.querySelector('#charName').value.trim()||f.name.replace(/\.(glb|gltf)$/i,'');
+ const chars=await all();let target=chars.find(c=>c.name===name&&!c.model);
+ const rec={id:target?.id||id,name,images:target?.images||[null,null,null,null],model:f,created:Date.now()};
+ await put(rec);showModel(f,name);await renderGallery();e.target.value='';
+};
+async function renderGallery(){const g=document.querySelector('#gallery'),chars=await all();g.innerHTML='';if(!chars.length){g.innerHTML='<div class="sub">まだ登録されていません。</div>';return}
+ chars.sort((a,b)=>b.created-a.created).forEach(c=>{
+ const tile=document.createElement('div');tile.className='tile';const b=document.createElement('button');
+ const thumb=document.createElement('div');thumb.className='thumb';
+ if(c.images?.[0]){const im=document.createElement('img');im.src=c.images[0];thumb.append(im)}else thumb.textContent=c.model?'3D MODEL':'画像セット';
+ const nm=document.createElement('div');nm.className='nm';nm.textContent=c.name+(c.model?' · 3D':' · 画像のみ');b.append(thumb,nm);b.onclick=()=>{if(c.model)showModel(c.model,c.name);else alert('このキャラクターには3Dモデルがまだ登録されていません。')};
+ const d=document.createElement('button');d.className='del';d.textContent='削除';d.onclick=async()=>{if(confirm(c.name+' を削除しますか？')){await del(c.id);renderGallery()}};
+ tile.append(b,d);g.append(tile)
+ })
+}
+document.querySelector('#clearImgs').onclick=()=>{files.forEach((f,i)=>{f.value='';document.querySelector('#p'+i).textContent='画像を選択'})};
+document.querySelector('#exportImages').onclick=async()=>{
+ const chars=await all();const c=chars.find(x=>x.images?.some(Boolean));if(!c){alert('保存済み画像がありません');return}
+ const lines=[];for(let i=0;i<4;i++){if(!c.images[i])continue;const a=document.createElement('a');a.href=c.images[i];a.download=`${c.name}_${['front','right','back','left'][i]}.png`;a.click();await new Promise(r=>setTimeout(r,250))}
+};
+document.querySelector('#exportModels').onclick=async()=>{
+ const chars=await all();const c=chars.find(x=>x.model);if(!c){alert('保存済み3Dモデルがありません');return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(c.model);a.download=c.name+'.glb';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+};
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
+await openDB();await renderGallery();
+</script>
+</body></html>

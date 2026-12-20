@@ -1,0 +1,24 @@
+{
+  "name": "My 3D Character Gallery",
+  "short_name": "3Dキャラ図鑑",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101421",
+  "theme_color": "#171b2b",
+  "description": "四方向画像と3Dモデルを管理する個人用キャラクター図鑑",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
